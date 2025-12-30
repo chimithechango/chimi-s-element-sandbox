@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>chimi's element sandbox</title>
+<style>
+    :root {
+        color-scheme: dark;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+        margin: 0;
+        background: radial-gradient(circle at top, #222 0, #050508 60%);
+        color: #eee;
+        display: flex;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    #ui {
+        width: 280px;
+        background: rgba(0,0,0,0.8);
+        backdrop-filter: blur(12px);
+        border-right: 1px solid rgba(255,255,255,0.05);
+        padding: 12px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    #title {
+        font-size: 18px;
+        letter-spacing: 0.12em;
+        text-transform: lowercase;
+        color: #f4f4f4;
+    }
+
+    #subtitle {
+        font-size: 11px;
+        text-transform: lowercase;
+        opacity: 0.75;
+    }
+
+    #canvas-container {
+        flex: 1;
+        display: flex;
+        align-items: stretch;
+        justify-content: center;
+    }
+
+    #simCanvas {
+        image-rendering: pixelated;
+        background: #050509;
+        box-shadow: 0 0 60px rgba(0,0,0,0.9);
+        border-left: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .section-title {
+        font-size: 11px;
+        opacity: 0.75;
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        margin-top: 6px;
+    }
+
+    #brushSizeRange,
+    #gravityRange,
+    #speedRange {
+        width: 100%;
+    }
+
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        opacity: 0.8;
+    }
+
+    #materialList {
+        flex: 1;
+        overflow-y: auto;
+        border-radius: 6px;
+        border: 1px solid rgba(255,255,255,0.06);
+        padding: 4px;
+        background: radial-gradient(circle at top left, rgba(255,255,255,0.05), rgba(0,0,0,0.8));
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: min-content;
+        gap: 4px;
+    }
+
+    .material-chip {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 6px;
+        border-radius: 4px;
+        background: rgba(14, 14, 20, 0.95);
+        border: 1px solid rgba(255,255,255,0.06);
+        cursor: pointer;
+        font-size: 11px;
+        text-transform: lowercase;
+        user-select: none;
+        transition: background 80ms, transform 80ms, border-color 80ms, box-shadow 80ms;
+    }
+
+    .material-chip:hover {
+        background: rgba(30,30,50,0.95);
+        transform: translateY(-1px);
+        box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+
+    .material-chip.active {
+        border-color: rgba(255,255,255,0.22);
+        box-shadow: 0 0 0 1px rgba(255,255,255,0.1);
+    }
+
+    .material-swatch {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        box-shadow: 0 0 0 1px rgba(0,0,0,0.6);
+    }
+
+    #materialDetails {
+        font-size: 11px;
+        line-height: 1.5;
+        border-radius: 6px;
+        padding: 6px;
+        border: 1px solid rgba(255,255,255,0.08);
+        background: linear-gradient(to bottom right, rgba(255,255,255,0.02), rgba(0,0,0,0.7));
+        min-height: 52px;
+        white-space: pre-line;
+    }
+
+    button {
+        font-size: 11px;
+        padding: 4px 8px;
+        border-radius: 4px;
+        border: 1px solid rgba(255,255,255,0.15);
+        background: rgba(10,10,18,0.9);
+        color: #eee;
+        cursor: pointer;
+        text-transform: lowercase;
+        letter-spacing: 0.08em;
+    }
+
+    button:hover {
+        background: rgba(40,40,60,0.95);
+    }
+
+    button:active {
+        transform: translateY(1px);
+    }
+
+    #toolbar-row {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    #fps {
+        font-size: 11px;
+        opacity: 0.7;
+    }
+
+    #hint {
+        font-size: 11px;
+        opacity: 0.65;
+        font-style: italic;
+    }
+
+    #categoryFilter {
+        width: 100%;
+        border-radius: 4px;
+        padding: 4px 6px;
+        font-size: 11px;
+        background: rgba(4,4,10,0.9);
+        color: #eee;
+        border: 1px solid rgba(255,255,255,0.12);
+        text-transform: lowercase;
+    }
+</style>
+</head>
+<body>
+<div id="ui">
+    <div>
+        <div id="title">chimi's element sandbox</div>
+        <div id="subtitle">water, lava, acid, oil, blood, chemicals & friends</div>
+    </div>
+
+    <div class="section-title">brush</div>
+    <div>
+        <input id="brushSizeRange" type="range" min="1" max="20" value="5">
+        <div class="info-row">
+            <span>size</span>
+            <span id="brushSizeLabel">5</span>
+        </div>
+    </div>
+
+    <div class="section-title">simulation</div>
+    <div>
+        <input id="speedRange" type="range" min="0.1" max="4" value="1" step="0.1">
+        <div class="info-row">
+            <span>tick speed</span>
+            <span id="speedLabel">1.0x</span>
+        </div>
+        <input id="gravityRange" type="range" min="0" max="1" value="1" step="0.05">
+        <div class="info-row">
+            <span>gravity</span>
+            <span id="gravityLabel">1.00</span>
+        </div>
+    </div>
+
+    <div id="toolbar-row">
+        <button id="pauseBtn">pause</button>
+        <button id="stepBtn">step</button>
+        <button id="clearBtn">clear</button>
+        <button id="randomBtn">random</button>
+    </div>
+
+    <div class="info-row">
+        <span id="fps">fps: --</span>
+        <span id="hint">left: paint · right: erase</span>
+    </div>
+
+    <div class="section-title">filter</div>
+    <select id="categoryFilter">
+        <option value="all">all materials</option>
+        <option value="solid">solids</option>
+        <option value="powder">powders</option>
+        <option value="liquid">liquids</option>
+        <option value="gas">gases</option>
+        <option value="organic">organic</option>
+        <option value="energy">energy / exotic</option>
+    </select>
+
+    <div class="section-title">materials</div>
+    <div id="materialList"></div>
+
+    <div class="section-title">details</div>
+    <div id="materialDetails">hover or select a material to inspect its properties.</div>
+</div>
+
+<div id="canvas-container">
+    <canvas id="simCanvas" width="320" height="180"></canvas>
+</div>
+
+<script>
+/*
+    elemental sandbox
+    -------------------------------------------------------
+    this is a grid‑based, semi‑cellular simulation inspired
+    by falling-sand games. the focus is variety and readable
+    material logic, not hardcore physics.
+
+    implementation spine:
+    - each cell holds { id, temp, life } referencing MATERIALS
+    - MATERIALS table defines:
+        - name, category
+        - color function (temp / randomness)
+        - density (ordering for movement)
+        - state: "solid" | "powder" | "liquid" | "gas" | "energy"
+        - behavior flags: flows, falls, burns, evaporates, melts, corrodes, etc.
+        - simple reaction list with neighbor materials
+
+    the code is long mostly because the material catalogue
+    is explicit and verbose so you can tweak it however you like.
+*/
+
+// ----------------------------------------------------------
+// util
+// ----------------------------------------------------------
+
+function rand() {
+    return Math.random();
+}
+
+function randInt(min, max) {
+    return (Math.random() * (max - min + 1) | 0) + min;
+}
+
+function clamp(v, a, b) {
+    return v < a ? a : (v > b ? b : v);
+}
+
+function lerp(a, b, t) {
+    return a + (b - a) * t;
+}
+
+function mixColor(c1, c2, t) {
+    const r1 = (c1 >> 16) & 0xff;
+    const g1 = (c1 >> 8) & 0xff;
+    const b1 = c1 & 0xff;
+
+    const r2 = (c2 >> 16) & 0xff;
+    const g2 = (c2 >> 8) & 0xff;
+    const b2 = c2 & 0xff;
+
+    const r = (r1 + (r2 - r1) * t) | 0;
+    const g = (g1 + (g2 - g1) * t) | 0;
+    const b = (b1 + (b2 - b1) * t) | 0;
+
+    return (r << 16) | (g << 8) | b;
+}
+
+function rgbToCss(c) {
+    const r = (c >> 16) & 0xff;
+    const g = (c >> 8) & 0xff;
+    const b = c & 0xff;
+    return "rgb(" + r + "," + g + "," + b + ")";
+}
+
+// ----------------------------------------------------------
+// material definitions (the heart of the sandbox)
+// ----------------------------------------------------------
+
+/*
+    material descriptor reference:
+    {
+        id: "water",
+        name: "water",
+        category: "liquid",
+        color: (cell) => 0x3366ff,
+        density: 1.0,              // higher = sinks under lower density
+        state: "liquid",           // solid | powder | liquid | gas | energy
+        flows: true,
+        falls: true,
+        flammable: false,
+        corrosive: false,
+        meltsAt: number | null,
+        boilsAt: number | null,    // becomes gasMaterial when temp exceeds
+        gasMaterial: "steam",
+        meltMaterial: "lava",
+        freezeMaterial: "ice",
+        spreadHeat: 0.2,           // how quickly it equalizes temp
+        defaultTemp: 20,
+        tempLossPerTick: 0.01,
+        life: null | number,       // ticks until it dies (for smoke, sparks)
+        reactions: [ { with: "lava", into: "stone", chance: 0.4 }, ... ]
+    }
+
+    all temps are arbitrary "degrees", with ~20° as ambient, ~100° hot,
+    ~300° very hot, etc.
+*/
+
+const MATERIALS = {};
+const MATERIAL_LIST = [];
+
+// helper to register materials
+function defineMaterial(def) {
+    MATERIALS[def.id] = def;
+    MATERIAL_LIST.push(def);
+}
+
+// ----------------------------------------------------------
+// base / helper palettes
+// ----------------------------------------------------------
+
+function noisy(c, range) {
+    const n = (rand() * range * 2 - range) | 0;
+    const r = clamp(((c >> 16) & 0xff) + n, 0, 255);
+    const g = clamp(((c >> 8) & 0xff) + n, 0, 255);
+    const b = clamp((c & 0xff) + n, 0, 255);
+    return (r << 16) | (g << 8) | b;
+}
+
+// ----------------------------------------------------------
+// vacuum (empty)
+// ----------------------------------------------------------
+
+defineMaterial({
+    id: "empty",
+    name: "empty",
+    category: "none",
+    density: 0,
+    state: "none",
+    color: () => 0x050509,
+    flows: false,
+    falls: false,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    boilsAt: null,
+    gasMaterial: null,
+    meltMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.0,
+    defaultTemp: 20,
+    tempLossPerTick: 0,
+    life: null,
+    reactions: []
+});
+
+// ----------------------------------------------------------
+// core powders / solids
+// ----------------------------------------------------------
+
+defineMaterial({
+    id: "sand",
+    name: "sand",
+    category: "powder",
+    density: 1.8,
+    state: "powder",
+    color: (cell) => noisy(0xc2b280, 8),
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: false,
+    meltsAt: 150,
+    meltMaterial: "glass",
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.05,
+    defaultTemp: 25,
+    tempLossPerTick: 0.01,
+    life: null,
+    reactions: []
+});
+
+defineMaterial({
+    id: "stone",
+    name: "stone",
+    category: "solid",
+    density: 4.0,
+    state: "solid",
+    color: (cell) => noisy(0x666666, 10),
+    flows: false,
+    falls: false,
+    flammable: false,
+    corrosive: false,
+    meltsAt: 500,
+    meltMaterial: "lava",
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.02,
+    defaultTemp: 20,
+    tempLossPerTick: 0.005,
+    life: null,
+    reactions: []
+});
+
+defineMaterial({
+    id: "metal",
+    name: "metal",
+    category: "solid",
+    density: 7.0,
+    state: "solid",
+    color: (cell) => noisy(0x888899, 8),
+    flows: false,
+    falls: false,
+    flammable: false,
+    corrosive: false,
+    meltsAt: 600,
+    meltMaterial: "molten_metal",
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.3,
+    defaultTemp: 20,
+    tempLossPerTick: 0.01,
+    life: null,
+    reactions: []
+});
+
+defineMaterial({
+    id: "glass",
+    name: "glass",
+    category: "solid",
+    density: 2.3,
+    state: "solid",
+    color: (cell) => noisy(0x88aacc, 6),
+    flows: false,
+    falls: false,
+    flammable: false,
+    corrosive: false,
+    meltsAt: 800,
+    meltMaterial: "lava",
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.01,
+    defaultTemp: 20,
+    tempLossPerTick: 0.005,
+    life: null,
+    reactions: []
+});
+
+defineMaterial({
+    id: "wood",
+    name: "wood",
+    category: "solid",
+    density: 0.7,
+    state: "solid",
+    color: (cell) => noisy(0x5c3b22, 8),
+    flows: false,
+    falls: false,
+    flammable: true,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.05,
+    defaultTemp: 20,
+    tempLossPerTick: 0.02,
+    life: null,
+    reactions: [
+        { with: "lava", into: "fire", chance: 0.5 },
+        { with: "acid", into: "ash", chance: 0.4 }
+    ]
+});
+
+defineMaterial({
+    id: "ash",
+    name: "ash",
+    category: "powder",
+    density: 0.4,
+    state: "powder",
+    color: (cell) => noisy(0x555555, 12),
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.02,
+    defaultTemp: 30,
+    tempLossPerTick: 0.03,
+    life: null,
+    reactions: []
+});
+
+// ----------------------------------------------------------
+// core liquids & gases
+// ----------------------------------------------------------
+
+defineMaterial({
+    id: "water",
+    name: "water",
+    category: "liquid",
+    density: 1.0,
+    state: "liquid",
+    color: (cell) => {
+        const t = clamp((cell.temp - 0) / 80, 0, 1);
+        return noisy(mixColor(0x1e4eff, 0x46b9ff, t), 10);
+    },
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: false,
+    meltsAt: 0,
+    freezeMaterial: "ice",
+    boilsAt: 100,
+    gasMaterial: "steam",
+    meltMaterial: null,
+    spreadHeat: 0.2,
+    defaultTemp: 20,
+    tempLossPerTick: 0.05,
+    life: null,
+    reactions: [
+        { with: "lava", into: "stone", chance: 0.25 },
+        { with: "acid", into: "weak_acid", chance: 0.3 }
+    ]
+});
+
+defineMaterial({
+    id: "ice",
+    name: "ice",
+    category: "solid",
+    density: 0.9,
+    state: "solid",
+    color: (cell) => noisy(0xaaddee, 10),
+    flows: false,
+    falls: false,
+    flammable: false,
+    corrosive: false,
+    meltsAt: 5,
+    meltMaterial: "water",
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.04,
+    defaultTemp: -5,
+    tempLossPerTick: 0.01,
+    life: null,
+    reactions: []
+});
+
+defineMaterial({
+    id: "steam",
+    name: "steam",
+    category: "gas",
+    density: 0.1,
+    state: "gas",
+    color: (cell) => noisy(0xe0f4ff, 12),
+    flows: true,
+    falls: false,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: "water",
+    spreadHeat: 0.3,
+    defaultTemp: 120,
+    tempLossPerTick: 0.4,
+    life: 400,
+    reactions: []
+});
+
+defineMaterial({
+    id: "oil",
+    name: "oil",
+    category: "liquid",
+    density: 0.8,
+    state: "liquid",
+    color: (cell) => noisy(0x272016, 16),
+    flows: true,
+    falls: true,
+    flammable: true,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: 180,
+    gasMaterial: "smoke",
+    freezeMaterial: null,
+    spreadHeat: 0.15,
+    defaultTemp: 20,
+    tempLossPerTick: 0.04,
+    life: null,
+    reactions: [
+        { with: "fire", into: "fire", chance: 0.8 },
+        { with: "lava", into: "fire", chance: 0.8 }
+    ]
+});
+
+defineMaterial({
+    id: "acid",
+    name: "acid",
+    category: "liquid",
+    density: 1.1,
+    state: "liquid",
+    color: (cell) => noisy(0x7af51a, 18),
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: true,
+    meltsAt: null,
+    meltsMaterial: null,
+    boilsAt: 120,
+    gasMaterial: "acid_vapor",
+    freezeMaterial: null,
+    spreadHeat: 0.15,
+    defaultTemp: 25,
+    tempLossPerTick: 0.05,
+    life: null,
+    reactions: [
+        { with: "stone", into: "sludge", chance: 0.3 },
+        { with: "metal", into: "sludge", chance: 0.5 },
+        { with: "wood", into: "ash", chance: 0.6 },
+        { with: "blood", into: "sludge", chance: 0.6 }
+    ]
+});
+
+defineMaterial({
+    id: "weak_acid",
+    name: "weak acid",
+    category: "liquid",
+    density: 1.02,
+    state: "liquid",
+    color: (cell) => noisy(0xa2ff77, 10),
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: true,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: 110,
+    gasMaterial: "acid_vapor",
+    freezeMaterial: null,
+    spreadHeat: 0.12,
+    defaultTemp: 25,
+    tempLossPerTick: 0.04,
+    life: null,
+    reactions: []
+});
+
+defineMaterial({
+    id: "acid_vapor",
+    name: "acid vapor",
+    category: "gas",
+    density: 0.2,
+    state: "gas",
+    color: (cell) => noisy(0xc2ffb4, 18),
+    flows: true,
+    falls: false,
+    flammable: false,
+    corrosive: true,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.2,
+    defaultTemp: 90,
+    tempLossPerTick: 0.3,
+    life: 500,
+    reactions: []
+});
+
+// lava and molten metals
+defineMaterial({
+    id: "lava",
+    name: "lava",
+    category: "liquid",
+    density: 3.2,
+    state: "liquid",
+    color: (cell) => {
+        const t = clamp((cell.temp - 200) / 600, 0, 1);
+        return noisy(mixColor(0xff6600, 0xffdd44, t), 22);
+    },
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: 1200,
+    gasMaterial: "plasma",
+    freezeMaterial: "stone",
+    spreadHeat: 0.4,
+    defaultTemp: 600,
+    tempLossPerTick: 0.1,
+    life: null,
+    reactions: [
+        { with: "water", into: "stone", chance: 0.25 },
+        { with: "sand", into: "glass", chance: 0.4 },
+        { with: "wood", into: "fire", chance: 0.8 },
+        { with: "oil", into: "fire", chance: 0.9 },
+        { with: "blood", into: "ash", chance: 0.7 },
+        { with: "acid", into: "smoke", chance: 0.6 }
+    ]
+});
+
+defineMaterial({
+    id: "molten_metal",
+    name: "molten metal",
+    category: "liquid",
+    density: 8.0,
+    state: "liquid",
+    color: (cell) => noisy(0xfff4c0, 12),
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: 1300,
+    gasMaterial: "plasma",
+    freezeMaterial: "metal",
+    spreadHeat: 0.5,
+    defaultTemp: 700,
+    tempLossPerTick: 0.08,
+    life: null,
+    reactions: []
+});
+
+// blood + organics
+defineMaterial({
+    id: "blood",
+    name: "blood",
+    category: "organic",
+    density: 1.05,
+    state: "liquid",
+    color: (cell) => noisy(0x8a1018, 12),
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    boilAt: 110,
+    gasMaterial: "smoke",
+    freezeMaterial: null,
+    spreadHeat: 0.12,
+    defaultTemp: 37,
+    tempLossPerTick: 0.08,
+    life: null,
+    reactions: [
+        { with: "acid", into: "sludge", chance: 0.6 },
+        { with: "lava", into: "ash", chance: 0.7 }
+    ]
+});
+
+defineMaterial({
+    id: "sludge",
+    name: "sludge",
+    category: "liquid",
+    density: 1.3,
+    state: "liquid",
+    color: (cell) => noisy(0x384522, 16),
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: 140,
+    gasMaterial: "smoke",
+    freezeMaterial: null,
+    spreadHeat: 0.08,
+    defaultTemp: 25,
+    tempLossPerTick: 0.05,
+    life: null,
+    reactions: []
+});
+
+// chemicals & exotic liquids
+defineMaterial({
+    id: "chemical",
+    name: "chemical mix",
+    category: "liquid",
+    density: 1.0,
+    state: "liquid",
+    color: (cell) => noisy(0x55ffe0, 18),
+    flows: true,
+    falls: true,
+    flammable: true,
+    corrosive: true,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: 150,
+    gasMaterial: "chemical_vapor",
+    freezeMaterial: null,
+    spreadHeat: 0.2,
+    defaultTemp: 30,
+    tempLossPerTick: 0.05,
+    life: null,
+    reactions: [
+        { with: "water", into: "chemical", chance: 0.5 },
+        { with: "blood", into: "sludge", chance: 0.7 },
+        { with: "metal", into: "sludge", chance: 0.4 },
+        { with: "lava", into: "plasma", chance: 0.1 }
+    ]
+});
+
+defineMaterial({
+    id: "chemical_vapor",
+    name: "chemical vapor",
+    category: "gas",
+    density: 0.15,
+    state: "gas",
+    color: (cell) => noisy(0xa5ffe6, 15),
+    flows: true,
+    falls: false,
+    flammable: true,
+    corrosive: true,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.2,
+    defaultTemp: 90,
+    tempLossPerTick: 0.35,
+    life: 600,
+    reactions: [
+        { with: "fire", into: "fire", chance: 0.7 }
+    ]
+});
+
+defineMaterial({
+    id: "mercury",
+    name: "mercury",
+    category: "liquid",
+    density: 13.5,
+    state: "liquid",
+    color: (cell) => noisy(0xa7b0c0, 10),
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: false,
+    meltsAt: -30,
+    freezeMaterial: "metal",
+    boilsAt: 350,
+    gasMaterial: "toxic_vapor",
+    meltMaterial: null,
+    spreadHeat: 0.25,
+    defaultTemp: 20,
+    tempLossPerTick: 0.03,
+    life: null,
+    reactions: [
+        { with: "acid", into: "chemical", chance: 0.3 }
+    ]
+});
+
+defineMaterial({
+    id: "toxic_vapor",
+    name: "toxic vapor",
+    category: "gas",
+    density: 0.25,
+    state: "gas",
+    color: (cell) => noisy(0x99ff77, 20),
+    flows: true,
+    falls: false,
+    flammable: true,
+    corrosive: true,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.3,
+    defaultTemp: 150,
+    tempLossPerTick: 0.4,
+    life: 700,
+    reactions: [
+        { with: "fire", into: "fire", chance: 0.8 }
+    ]
+});
+
+// smoke, fire, plasma, sparks
+defineMaterial({
+    id: "smoke",
+    name: "smoke",
+    category: "gas",
+    density: 0.08,
+    state: "gas",
+    color: (cell) => noisy(0x555555, 18),
+    flows: true,
+    falls: false,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.15,
+    defaultTemp: 90,
+    tempLossPerTick: 0.3,
+    life: 500,
+    reactions: []
+});
+
+defineMaterial({
+    id: "fire",
+    name: "fire",
+    category: "energy",
+    density: 0.01,
+    state: "energy",
+    color: (cell) => {
+        const t = clamp((cell.temp - 300) / 400, 0, 1);
+        return noisy(mixColor(0xffbb33, 0xffffff, t), 30);
+    },
+    flows: true,
+    falls: false,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.6,
+    defaultTemp: 400,
+    tempLossPerTick: 1.0,
+    life: 150,
+    reactions: []
+});
+
+defineMaterial({
+    id: "plasma",
+    name: "plasma",
+    category: "energy",
+    density: 0.02,
+    state: "energy",
+    color: (cell) => noisy(0x7bffff, 30),
+    flows: true,
+    falls: false,
+    flammable: false,
+    corrosive: true,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: "fire",
+    spreadHeat: 0.9,
+    defaultTemp: 900,
+    tempLossPerTick: 1.5,
+    life: 260,
+    reactions: [
+        { with: "metal", into: "molten_metal", chance: 0.6 },
+        { with: "stone", into: "lava", chance: 0.4 },
+        { with: "water", into: "steam", chance: 0.9 }
+    ]
+});
+
+defineMaterial({
+    id: "spark",
+    name: "spark",
+    category: "energy",
+    density: 0.5,
+    state: "energy",
+    color: (cell) => noisy(0xffff88, 20),
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.7,
+    defaultTemp: 600,
+    tempLossPerTick: 2.0,
+    life: 60,
+    reactions: [
+        { with: "oil", into: "fire", chance: 0.7 },
+        { with: "chemical_vapor", into: "fire", chance: 0.9 },
+        { with: "toxic_vapor", into: "fire", chance: 0.7 },
+        { with: "wood", into: "fire", chance: 0.4 }
+    ]
+});
+
+// additional liquids & gases
+defineMaterial({
+    id: "salt_water",
+    name: "salt water",
+    category: "liquid",
+    density: 1.05,
+    state: "liquid",
+    color: (cell) => noisy(0x2f6cff, 10),
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: false,
+    meltsAt: -5,
+    freezeMaterial: "ice",
+    boilsAt: 102,
+    gasMaterial: "steam",
+    meltMaterial: null,
+    spreadHeat: 0.2,
+    defaultTemp: 20,
+    tempLossPerTick: 0.05,
+    life: null,
+    reactions: []
+});
+
+defineMaterial({
+    id: "brine",
+    name: "brine",
+    category: "liquid",
+    density: 1.12,
+    state: "liquid",
+    color: (cell) => noisy(0x417bff, 12),
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: false,
+    meltsAt: -10,
+    freezeMaterial: "ice",
+    boilsAt: 103,
+    gasMaterial: "steam",
+    meltMaterial: null,
+    spreadHeat: 0.2,
+    defaultTemp: 20,
+    tempLossPerTick: 0.03,
+    life: null,
+    reactions: []
+});
+
+defineMaterial({
+    id: "foam",
+    name: "foam",
+    category: "organic",
+    density: 0.3,
+    state: "powder",
+    color: (cell) => noisy(0xf0fff5, 10),
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.02,
+    defaultTemp: 20,
+    tempLossPerTick: 0.05,
+    life: 260,
+    reactions: [
+        { with: "fire", into: "smoke", chance: 0.5 }
+    ]
+});
+
+defineMaterial({
+    id: "slime",
+    name: "slime",
+    category: "organic",
+    density: 0.9,
+    state: "liquid",
+    color: (cell) => noisy(0x5aff66, 18),
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: 200,
+    gasMaterial: "smoke",
+    freezeMaterial: null,
+    spreadHeat: 0.05,
+    defaultTemp: 20,
+    tempLossPerTick: 0.02,
+    life: null,
+    reactions: [
+        { with: "acid", into: "sludge", chance: 0.6 }
+    ]
+});
+
+defineMaterial({
+    id: "ink",
+    name: "ink",
+    category: "liquid",
+    density: 1.1,
+    state: "liquid",
+    color: (cell) => noisy(0x090914, 8),
+    flows: true,
+    falls: true,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: 140,
+    gasMaterial: "smoke",
+    freezeMaterial: null,
+    spreadHeat: 0.06,
+    defaultTemp: 20,
+    tempLossPerTick: 0.04,
+    life: null,
+    reactions: []
+});
+
+// some gases for atmosphere
+defineMaterial({
+    id: "air",
+    name: "air",
+    category: "gas",
+    density: 0.05,
+    state: "gas",
+    color: (cell) => 0x050509, // invisible
+    flows: true,
+    falls: false,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: null,
+    spreadHeat: 0.05,
+    defaultTemp: 20,
+    tempLossPerTick: 0.05,
+    life: null,
+    reactions: []
+});
+
+defineMaterial({
+    id: "fog",
+    name: "fog",
+    category: "gas",
+    density: 0.07,
+    state: "gas",
+    color: (cell) => noisy(0x8888aa, 25),
+    flows: true,
+    falls: false,
+    flammable: false,
+    corrosive: false,
+    meltsAt: null,
+    meltMaterial: null,
+    boilsAt: null,
+    gasMaterial: null,
+    freezeMaterial: "ice",
+    spreadHeat: 0.02,
+    defaultTemp: 10,
+    tempLossPerTick: 0.03,
+    life: 900,
+    reactions: []
+});
+
+// ----------------------------------------------------------
+// world setup
+// ----------------------------------------------------------
+
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+const W = canvas.width;
+const H = canvas.height;
+
+const world = new Array(W * H);
+const buffer = new Array(W * H);
+
+// each cell: { mat: string, temp: number, life: number|null, updatedTick: number }
+
+function makeCell(matId) {
+    const m = MATERIALS[matId];
+    return {
+        mat: matId,
+        temp: m ? m.defaultTemp : 20,
+        life: m && m.life != null ? m.life : null,
+        updatedTick: -1
+    };
+}
+
+function index(x, y) {
+    return x + y * W;
+}
+
+function inBounds(x, y) {
+    return x >= 0 && y >= 0 && x < W && y < H;
+}
+
+function getCell(x, y) {
+    if (!inBounds(x, y)) return null;
+    return world[index(x, y)];
+}
+
+function setCell(x, y, cell) {
+    if (!inBounds(x, y)) return;
+    world[index(x, y)] = cell;
+}
+
+function swapCells(x1, y1, x2, y2) {
+    const i1 = index(x1, y1);
+    const i2 = index(x2, y2);
+    const tmp = world[i1];
+    world[i1] = world[i2];
+    world[i2] = tmp;
+}
+
+function fillWorld(matId) {
+    for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+            setCell(x, y, makeCell(matId));
+        }
+    }
+}
+
+function clearWorld() {
+    fillWorld("empty");
+}
+
+// initialize
+clearWorld();
+
+// ----------------------------------------------------------
+// physics & reactions
+// ----------------------------------------------------------
+
+let currentTick = 0;
+let gravityStrength = 1;
+let tickSpeedMultiplier = 1;
+
+// temperature handling: exchange with neighbors & environment
+function applyTemperature(x, y, cell) {
+    const mat = MATERIALS[cell.mat];
+    if (!mat) return;
+
+    // equalize with neighbors
+    const dirs = [
+        [ 0, -1],
+        [ 0,  1],
+        [-1,  0],
+        [ 1,  0]
+    ];
+    for (const d of dirs) {
+        const nx = x + d[0];
+        const ny = y + d[1];
+        if (!inBounds(nx, ny)) continue;
+        const ncell = getCell(nx, ny);
+        const nmat = MATERIALS[ncell.mat];
+        const spread = (mat.spreadHeat + nmat.spreadHeat) * 0.5;
+        const delta = (cell.temp - ncell.temp) * spread * 0.02;
+        cell.temp -= delta;
+        ncell.temp += delta;
+    }
+
+    // cool toward ambient
+    const ambient = 20;
+    cell.temp += (ambient - cell.temp) * mat.tempLossPerTick * 0.02;
+}
+
+// transform material (melting / freezing / boiling)
+function transformMaterial(cell, newId) {
+    const m = MATERIALS[newId];
+    if (!m) return;
+    cell.mat = newId;
+    cell.temp = m.defaultTemp;
+    cell.life = m.life != null ? m.life : null;
+}
+
+// temperature-based transitions
+function applyPhaseChange(x, y, cell) {
+    const mat = MATERIALS[cell.mat];
+    if (!mat) return;
+
+    if (mat.meltsAt != null && cell.temp >= mat.meltsAt && mat.meltMaterial) {
+        transformMaterial(cell, mat.meltMaterial);
+        return;
+    }
+    if (mat.boilsAt != null && cell.temp >= mat.boilsAt && mat.gasMaterial) {
+        transformMaterial(cell, mat.gasMaterial);
+        return;
+    }
+    if (mat.freezeMaterial && cell.temp <= 0) {
+        transformMaterial(cell, mat.freezeMaterial);
+        return;
+    }
+
+    // plasma decays
+    if (cell.mat === "plasma" && cell.temp < 400) {
+        transformMaterial(cell, "fire");
+    }
+}
+
+// reactions between two neighbor cells
+function handleReactions(x, y, cell) {
+    const mat = MATERIALS[cell.mat];
+    if (!mat || !mat.reactions || mat.reactions.length === 0) return;
+
+    const neighborOffsets = [
+        [ 0, -1],
+        [ 0,  1],
+        [-1,  0],
+        [ 1,  0],
+        [-1, -1],
+        [ 1, -1],
+        [-1,  1],
+        [ 1,  1]
+    ];
+
+    for (const [dx, dy] of neighborOffsets) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (!inBounds(nx, ny)) continue;
+        const ncell = getCell(nx, ny);
+        const nmat = MATERIALS[ncell.mat];
+        if (!nmat) continue;
+
+        for (const r of mat.reactions) {
+            if (r.with === ncell.mat && Math.random() < r.chance) {
+                transformMaterial(cell, r.into);
+                // half the time, also convert neighbor
+                if (Math.random() < 0.5) {
+                    transformMaterial(ncell, r.into);
+                }
+                return;
+            }
+        }
+    }
+}
+
+// flammability: fire spread
+function applyFireAndBurn(x, y, cell) {
+    const mat = MATERIALS[cell.mat];
+    if (!mat) return;
+
+    if (cell.mat === "fire" || cell.mat === "plasma" || cell.mat === "spark") {
+        // heat neighbors & ignite
+        const neighborOffsets = [
+            [ 0, -1],
+            [ 0,  1],
+            [-1,  0],
+            [ 1,  0],
+            [-1, -1],
+            [ 1, -1],
+            [-1,  1],
+            [ 1,  1]
+        ];
+        for (const [dx, dy] of neighborOffsets) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (!inBounds(nx, ny)) continue;
+            const ncell = getCell(nx, ny);
+            const nmat = MATERIALS[ncell.mat];
+            if (!nmat) continue;
+
+            // heat up
+            ncell.temp += 4;
+
+            if (nmat.flammable && Math.random() < 0.08) {
+                transformMaterial(ncell, "fire");
+            }
+        }
+    }
+
+    // if flammable and very hot, self-ignite
+    if (mat.flammable && cell.temp > 250 && Math.random() < 0.02) {
+        transformMaterial(cell, "fire");
+    }
+}
+
+// corrosion: acid / chemicals eating materials
+function applyCorrosion(x, y, cell) {
+    const mat = MATERIALS[cell.mat];
+    if (!mat || !mat.corrosive) return;
+
+    const neighborOffsets = [
+        [ 0, -1],
+        [ 0,  1],
+        [-1,  0],
+        [ 1,  0]
+    ];
+
+    for (const [dx, dy] of neighborOffsets) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (!inBounds(nx, ny)) continue;
+        const ncell = getCell(nx, ny);
+        const nmat = MATERIALS[ncell.mat];
+        if (!nmat || ncell.mat === "empty") continue;
+
+        if (!nmat.corrosive && Math.random() < 0.02) {
+            transformMaterial(ncell, "sludge");
+        }
+    }
+}
+
+// basic movement rules
+function tryMove(x, y, cell) {
+    const mat = MATERIALS[cell.mat];
+    if (!mat || cell.mat === "empty") return;
+
+    const dir = rand() < 0.5 ? -1 : 1;
+    const density = mat.density;
+
+    // gases float upward
+    if (mat.state === "gas" || (mat.state === "energy" && !mat.falls)) {
+        const upTargets = [
+            [0, -1],
+            [dir, -1],
+            [-dir, -1]
+        ];
+        for (const [dx, dy] of upTargets) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (!inBounds(nx, ny)) continue;
+            const ncell = getCell(nx, ny);
+            const nmat = MATERIALS[ncell.mat];
+            const ndensity = nmat ? nmat.density : 0;
+            if (ncell.mat === "empty" || ndensity > density) {
+                swapCells(x, y, nx, ny);
+                break;
+            }
+        }
+        return;
+    }
+
+    // normal gravity
+    const strength = gravityStrength;
+    let moved = false;
+
+    if (strength > 0 && mat.falls) {
+        // prefer downwards
+        const downTargets = [
+            [0, 1],
+            [dir, 1],
+            [-dir, 1]
+        ];
+
+        for (const [dx, dy] of downTargets) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (!inBounds(nx, ny)) continue;
+            const ncell = getCell(nx, ny);
+            const nmat = MATERIALS[ncell.mat];
+            const ndensity = nmat ? nmat.density : 0;
+
+            if (ncell.mat === "empty" || ndensity < density - 0.01) {
+                swapCells(x, y, nx, ny);
+                moved = true;
+                break;
+            }
+        }
+    }
+
+    if (moved) return;
+
+    // lateral flow for liquids and powders
+    if (mat.flows) {
+        const lateral = [
+            [dir, 0],
+            [-dir, 0]
+        ];
+        for (const [dx, dy] of lateral) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (!inBounds(nx, ny)) continue;
+            const ncell = getCell(nx, ny);
+            if (ncell.mat === "empty") {
+                swapCells(x, y, nx, ny);
+                break;
+            }
+        }
+    }
+}
+
+function updateCell(x, y) {
+    const cell = getCell(x, y);
+    if (!cell) return;
+    if (cell.updatedTick === currentTick) return;
+
+    cell.updatedTick = currentTick;
+
+    // life countdown for transient materials
+    const mat = MATERIALS[cell.mat];
+    if (!mat) return;
+    if (cell.life != null) {
+        cell.life -= 1;
+        if (cell.life <= 0) {
+            transformMaterial(cell, "smoke");
+            return;
+        }
+    }
+
+    // temperature + phase changes
+    applyTemperature(x, y, cell);
+    applyPhaseChange(x, y, cell);
+
+    // after phase change, mat may have changed
+    const mat2 = MATERIALS[cell.mat];
+    if (!mat2) return;
+
+    // reactions, fire, corrosion
+    handleReactions(x, y, cell);
+    applyFireAndBurn(x, y, cell);
+    applyCorrosion(x, y, cell);
+
+    // movement
+    tryMove(x, y, cell);
+}
+
+function stepSimulation() {
+    currentTick++;
+
+    // update order: bottom to top for gravity, randomize horizontal start
+    const xStart = Math.random() < 0.5 ? 0 : W - 1;
+    const xDir = xStart === 0 ? 1 : -1;
+
+    for (let y = H - 1; y >= 0; y--) {
+        for (let x = xStart; x >= 0 && x < W; x += xDir) {
+            updateCell(x, y);
+        }
+    }
+}
+
+// ----------------------------------------------------------
+// rendering
+// ----------------------------------------------------------
+
+const imageData = ctx.createImageData(W, H);
+const pixels = imageData.data;
+
+function render() {
+    let i = 0;
+    for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+            const cell = getCell(x, y);
+            const mat = MATERIALS[cell.mat];
+            const color = mat.color(cell);
+            const r = (color >> 16) & 0xff;
+            const g = (color >> 8) & 0xff;
+            const b = color & 0xff;
+            pixels[i++] = r;
+            pixels[i++] = g;
+            pixels[i++] = b;
+            pixels[i++] = 255;
+        }
+    }
+    ctx.putImageData(imageData, 0, 0);
+}
+
+// ----------------------------------------------------------
+// input / painting
+// ----------------------------------------------------------
+
+let brushSize = 5;
+let currentMaterialId = "water";
+let isMouseDown = false;
+let isRightMouse = false;
+
+const brushSizeRange = document.getElementById("brushSizeRange");
+const brushSizeLabel = document.getElementById("brushSizeLabel");
+
+brushSizeRange.addEventListener("input", () => {
+    brushSize = parseInt(brushSizeRange.value, 10);
+    brushSizeLabel.textContent = brushSize;
+});
+
+function paintAtCanvasPos(cx, cy) {
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.floor((cx - rect.left) * (W / rect.width));
+    const y = Math.floor((cy - rect.top) * (H / rect.height));
+
+    const radius = brushSize;
+    for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+            if (dx * dx + dy * dy > radius * radius) continue;
+            const px = x + dx;
+            const py = y + dy;
+            if (!inBounds(px, py)) continue;
+
+            if (isRightMouse) {
+                setCell(px, py, makeCell("empty"));
+            } else {
+                setCell(px, py, makeCell(currentMaterialId));
+            }
+        }
+    }
+}
+
+canvas.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    isMouseDown = true;
+    isRightMouse = (e.button === 2);
+    paintAtCanvasPos(e.clientX, e.clientY);
+});
+
+canvas.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+});
+
+canvas.addEventListener("mousemove", (e) => {
+    if (!isMouseDown) return;
+    paintAtCanvasPos(e.clientX, e.clientY);
+});
+
+window.addEventListener("mouseup", () => {
+    isMouseDown = false;
+});
+
+// ----------------------------------------------------------
+// ui: materials list & details
+// ----------------------------------------------------------
+
+const materialListEl = document.getElementById("materialList");
+const materialDetailsEl = document.getElementById("materialDetails");
+const categoryFilterEl = document.getElementById("categoryFilter");
+
+function describeMaterial(mat) {
+    const lines = [];
+    lines.push(mat.name + " [" + mat.category + "]");
+    lines.push("state: " + mat.state);
+    lines.push("density: " + mat.density.toFixed(2));
+    lines.push("default temp: " + mat.defaultTemp.toFixed(1) + "°");
+    if (mat.meltsAt != null) lines.push("melts at: " + mat.meltsAt + "° → " + mat.meltMaterial);
+    if (mat.boilsAt != null) lines.push("boils at: " + mat.boilsAt + "° → " + mat.gasMaterial);
+    if (mat.freezeMaterial) lines.push("freezes → " + mat.freezeMaterial);
+    if (mat.flammable) lines.push("flammable: yes");
+    if (mat.corrosive) lines.push("corrosive: yes");
+    if (mat.life != null) lines.push("lifespan: " + mat.life + " ticks");
+    if (mat.reactions && mat.reactions.length) {
+        const rs = mat.reactions.map(r => r.with + " → " + r.into + " (" + Math.round(r.chance * 100) + "%)");
+        lines.push("reactions:");
+        rs.forEach(r => lines.push("  - " + r));
+    }
+    return lines.join("\n");
+}
+
+function rebuildMaterialList() {
+    materialListEl.innerHTML = "";
+    const filter = categoryFilterEl.value;
+
+    MATERIAL_LIST.forEach(mat => {
+        if (mat.id === "empty") return; // skip
+        if (filter !== "all" && mat.category !== filter) return;
+
+        const chip = document.createElement("div");
+        chip.className = "material-chip";
+        chip.dataset.id = mat.id;
+
+        const swatch = document.createElement("div");
+        swatch.className = "material-swatch";
+        swatch.style.background = rgbToCss(mat.color({ temp: mat.defaultTemp }));
+
+        const label = document.createElement("span");
+        label.textContent = mat.name;
+
+        chip.appendChild(swatch);
+        chip.appendChild(label);
+
+        chip.addEventListener("mouseenter", () => {
+            materialDetailsEl.textContent = describeMaterial(mat);
+        });
+
+        chip.addEventListener("mouseleave", () => {
+            if (currentMaterialId === mat.id) {
+                materialDetailsEl.textContent = describeMaterial(mat);
+            }
+        });
+
+        chip.addEventListener("click", () => {
+            currentMaterialId = mat.id;
+            updateActiveMaterialChip();
+            materialDetailsEl.textContent = describeMaterial(mat);
+        });
+
+        materialListEl.appendChild(chip);
+    });
+
+    updateActiveMaterialChip();
+}
+
+function updateActiveMaterialChip() {
+    document.querySelectorAll(".material-chip").forEach(el => {
+        el.classList.toggle("active", el.dataset.id === currentMaterialId);
+    });
+}
+
+categoryFilterEl.addEventListener("change", () => {
+    rebuildMaterialList();
+});
+
+// initial build
+rebuildMaterialList();
+materialDetailsEl.textContent = describeMaterial(MATERIALS[currentMaterialId]);
+
+// ----------------------------------------------------------
+// simulation controls
+// ----------------------------------------------------------
+
+const fpsLabel = document.getElementById("fps");
+const pauseBtn = document.getElementById("pauseBtn");
+const stepBtn = document.getElementById("stepBtn");
+const clearBtn = document.getElementById("clearBtn");
+const randomBtn = document.getElementById("randomBtn");
+const speedRange = document.getElementById("speedRange");
+const speedLabel = document.getElementById("speedLabel");
+const gravityRange = document.getElementById("gravityRange");
+const gravityLabel = document.getElementById("gravityLabel");
+
+let paused = false;
+
+pauseBtn.addEventListener("click", () => {
+    paused = !paused;
+    pauseBtn.textContent = paused ? "resume" : "pause";
+});
+
+stepBtn.addEventListener("click", () => {
+    stepSimulation();
+    render();
+});
+
+clearBtn.addEventListener("click", () => {
+    clearWorld();
+});
+
+randomBtn.addEventListener("click", () => {
+    // toss random materials into the world
+    const fluids = ["water", "lava", "acid", "oil", "blood", "chemical", "slime", "mercury", "salt_water"];
+    const powders = ["sand", "ash", "foam"];
+    const solids = ["stone", "metal", "glass", "wood", "ice"];
+    const gases = ["smoke", "steam", "fog", "air", "acid_vapor", "chemical_vapor"];
+    const energy = ["fire", "plasma", "spark"];
+
+    for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+            if (Math.random() < 0.94) continue;
+            const groupRoll = Math.random();
+            let pool;
+            if (groupRoll < 0.25) pool = fluids;
+            else if (groupRoll < 0.45) pool = powders;
+            else if (groupRoll < 0.7) pool = solids;
+            else if (groupRoll < 0.9) pool = gases;
+            else pool = energy;
+            const matId = pool[(Math.random() * pool.length) | 0];
+            setCell(x, y, makeCell(matId));
+        }
+    }
+});
+
+speedRange.addEventListener("input", () => {
+    tickSpeedMultiplier = parseFloat(speedRange.value);
+    speedLabel.textContent = tickSpeedMultiplier.toFixed(1) + "x";
+});
+
+gravityRange.addEventListener("input", () => {
+    gravityStrength = parseFloat(gravityRange.value);
+    gravityLabel.textContent = gravityStrength.toFixed(2);
+});
+
+// ----------------------------------------------------------
+// main loop
+// ----------------------------------------------------------
+
+let lastTime = performance.now();
+let acc = 0;
+const tickInterval = 1000 / 60;
+let frameCount = 0;
+let fpsAccumulator = 0;
+
+function loop(now) {
+    const dt = now - lastTime;
+    lastTime = now;
+
+    acc += dt;
+    fpsAccumulator += dt;
+    frameCount++;
+
+    if (fpsAccumulator >= 500) {
+        const fps = (frameCount * 1000) / fpsAccumulator;
+        fpsLabel.textContent = "fps: " + fps.toFixed(0);
+        fpsAccumulator = 0;
+        frameCount = 0;
+    }
+
+    const scaledInterval = tickInterval / tickSpeedMultiplier;
+    while (acc >= scaledInterval) {
+        if (!paused) {
+            stepSimulation();
+        }
+        acc -= scaledInterval;
+    }
+
+    render();
+    requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+
+// keyboard shortcuts
+window.addEventListener("keydown", (e) => {
+    if (e.code === "Space") {
+        paused = !paused;
+        pauseBtn.textContent = paused ? "resume" : "pause";
+        e.preventDefault();
+    } else if (e.key === "c") {
+        clearWorld();
+    } else if (e.key === "r") {
+        randomBtn.click();
+    } else if (e.key === "[" ) {
+        brushSize = clamp(brushSize - 1, 1, 40);
+        brushSizeRange.value = brushSize;
+        brushSizeLabel.textContent = brushSize;
+    } else if (e.key === "]") {
+        brushSize = clamp(brushSize + 1, 1, 40);
+        brushSizeRange.value = brushSize;
+        brushSizeLabel.textContent = brushSize;
+    }
+});
+
+</script>
+</body>
+</html>
